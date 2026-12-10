@@ -1,6 +1,8 @@
 from rest_framework import viewsets
 from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
 from rest_framework.pagination import PageNumberPagination, LimitOffsetPagination
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters
 
 from .models import Achievement, Cat, User
 from .permissions import OwnerOrReadOnly, ReadOnly
@@ -13,15 +15,14 @@ from .serializers import AchievementSerializer, CatSerializer, UserSerializer
 class CatViewSet(viewsets.ModelViewSet):
     queryset = Cat.objects.all()
     serializer_class = CatSerializer
-    # Устанавливаем разрешение
     permission_classes = (OwnerOrReadOnly,)
-    throttle_classes = (AnonRateThrottle,)
-    throttle_classes = (WorkingHoursRateThrottle, ScopedRateThrottle)
-    # Для любых пользователей установим кастомный лимит 1 запрос в минуту
-    throttle_scope = 'low_request'
-    # pagination_class = PageNumberPagination
-    # pagination_class = LimitOffsetPagination
-    pagination_class = CatsPagination
+    filter_backends = (DjangoFilterBackend, filters.SearchFilter,
+                       filters.OrderingFilter)
+    pagination_class = None
+    filterset_fields = ('color', 'birth_year')
+    search_fields = ('name',)
+    ordering_fields = ('name', 'birth_year')
+    ordering = ('birth_year',)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
